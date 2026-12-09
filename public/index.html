@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inventory Dashboard</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">IV</div>
+        <div class="brand-text">
+          <h1>Inventory</h1>
+          <p>Stock, movements &amp; valuation</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Sections">
+        <a href="/" class="active">Inventory</a>
+        <a href="/sales.html">Sales</a>
+      </nav>
+      <div class="top-actions">
+        <span class="live" id="liveIndicator">
+          <span class="dot"></span>
+          <span id="liveText">Live</span>
+        </span>
+        <span class="muted small" id="lastUpdated">--</span>
+        <button class="btn ghost" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="kpis" aria-label="Key figures">
+        <article class="kpi">
+          <span class="kpi-label">Inventory value</span>
+          <strong class="kpi-value" id="kpiValue">--</strong>
+          <span class="kpi-foot">weighted average cost</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Products</span>
+          <strong class="kpi-value" id="kpiProducts">--</strong>
+          <span class="kpi-foot" id="kpiCategories">-- categories</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Units on hand</span>
+          <strong class="kpi-value" id="kpiUnits">--</strong>
+          <span class="kpi-foot" id="kpiTransactions">-- movements</span>
+        </article>
+        <article class="kpi warn">
+          <span class="kpi-label">Low stock</span>
+          <strong class="kpi-value" id="kpiLow">--</strong>
+          <span class="kpi-foot">at or below reorder level</span>
+        </article>
+        <article class="kpi danger">
+          <span class="kpi-label">Out of stock</span>
+          <strong class="kpi-value" id="kpiOut">--</strong>
+          <span class="kpi-foot">needs restocking</span>
+        </article>
+      </section>
+
+      <section class="panels">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Products</h2>
+              <p class="muted small" id="productCount">--</p>
+            </div>
+            <div class="controls">
+              <input
+                id="search"
+                type="search"
+                placeholder="Search name or SKU"
+                autocomplete="off"
+                aria-label="Search products"
+              />
+              <select id="categoryFilter" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+              <label class="switch">
+                <input type="checkbox" id="lowOnly" />
+                <span>Low stock only</span>
+              </label>
+              <button class="btn primary" id="addProductBtn" type="button">+ Product</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="products">
+              <thead>
+                <tr>
+                  <th class="col-sku">SKU</th>
+                  <th class="col-product">Product</th>
+                  <th class="col-cat">Category</th>
+                  <th class="num col-qty">On hand</th>
+                  <th class="num col-reorder">Reorder</th>
+                  <th class="num col-avg">Avg cost</th>
+                  <th class="num col-value">Value</th>
+                  <th class="col-status">Status</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody">
+                <tr>
+                  <td colspan="9" class="empty">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Needs attention</h2>
+              <span class="pill" id="lowCount">0</span>
+            </div>
+            <ul class="low-list" id="lowStockList">
+              <li class="empty">Nothing below reorder level.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Valuation by category</h2>
+            </div>
+            <ul class="bars" id="categoryBars">
+              <li class="empty">No data yet.</li>
+            </ul>
+            <p class="muted small note">Costing: weighted average. Values are on-hand x average unit cost.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Stock in / out -->
+    <dialog id="stockDialog">
+      <form id="stockForm">
+        <div class="dialog-head">
+          <div>
+            <h2 id="stockTitle">Stock in</h2>
+            <p class="muted small" id="stockProduct">--</p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+        </div>
+
+        <input type="hidden" id="stockMode" value="in" />
+
+        <div class="stock-meta">
+          <span>On hand</span>
+          <strong id="stockOnHand">0</strong>
+          <span id="stockAvailableWrap" hidden>Available to issue <strong id="stockAvailable">0</strong></span>
+        </div>
+
+        <label class="field">
+          <span>Quantity</span>
+          <input id="stockQty" type="number" min="0" step="any" required placeholder="e.g. 25" />
+        </label>
+
+        <label class="field" id="stockCostWrap">
+          <span>Unit cost</span>
+          <input id="stockCost" type="number" min="0" step="any" placeholder="e.g. 2.50" />
+          <small class="muted">Purchase price per unit. Updates the weighted average.</small>
+        </label>
+
+        <label class="field">
+          <span>Reference</span>
+          <input id="stockRef" type="text" maxlength="80" placeholder="PO-1001 / SO-2001" />
+        </label>
+
+        <label class="field">
+          <span>Note</span>
+          <input id="stockNote" type="text" maxlength="255" placeholder="Optional" />
+        </label>
+
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn primary" type="submit" id="stockSubmit">Save movement</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Movement history -->
+    <dialog id="historyDialog" class="wide-dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="historyTitle">Movement history</h2>
+          <p class="muted small" id="historyProduct">--</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+      </div>
+
+      <div class="history-summary" id="historySummary"></div>
+
+      <div class="table-wrap history-wrap">
+        <table class="products">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th class="num">Qty</th>
+              <th class="num">Unit cost</th>
+              <th class="num">Total</th>
+              <th class="num">Balance</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="7" class="empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </dialog>
+
+    <!-- New product -->
+    <dialog id="productDialog">
+      <form id="productForm">
+        <div class="dialog-head">
+          <div>
+            <h2>New product</h2>
+            <p class="muted small">Opening stock is added through a stock-in movement.</p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>SKU</span>
+            <input id="newSku" type="text" maxlength="40" required placeholder="BEV-003" />
+          </label>
+          <label class="field">
+            <span>Name</span>
+            <input id="newName" type="text" maxlength="120" required placeholder="Lemonade 330ml" />
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <select id="newCategory" required></select>
+          </label>
+          <label class="field">
+            <span>Supplier</span>
+            <select id="newSupplier"></select>
+          </label>
+          <label class="field">
+            <span>Unit</span>
+            <input id="newUnit" type="text" maxlength="20" value="pcs" />
+          </label>
+          <label class="field">
+            <span>Reorder level</span>
+            <input id="newReorder" type="number" min="0" step="any" value="0" />
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn primary" type="submit">Create product</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

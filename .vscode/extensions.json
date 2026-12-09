@@ -1,0 +1,7 @@
+{
+  "recommendations": [
+    "humao.rest-client",
+    "alexcvzz.vscode-sqlite",
+    "esbenp.prettier-vscode"
+  ]
+}

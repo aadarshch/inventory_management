@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Install dependencies",
+      "type": "shell",
+      "command": "npm.cmd install",
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Seed demo data",
+      "type": "shell",
+      "command": "npm.cmd run seed",
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Start API",
+      "type": "shell",
+      "command": "npm.cmd start",
+      "isBackground": false,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "npm.cmd test",
+      "problemMatcher": [],
+      "group": { "kind": "test", "isDefault": true }
+    }
+  ]
+}

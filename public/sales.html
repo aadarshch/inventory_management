@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales &amp; Billing</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-currency="USD">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">IV</div>
+        <div class="brand-text">
+          <h1>Inventory</h1>
+          <p>Sales &amp; billing</p>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <a href="/">Inventory</a>
+        <a href="/sales.html" class="active">Sales</a>
+      </nav>
+
+      <div class="top-actions">
+        <span class="live" id="liveIndicator">
+          <span class="dot"></span>
+          <span id="liveText">Live</span>
+        </span>
+        <span class="muted small" id="lastUpdated">--</span>
+        <button class="btn ghost" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="kpis" aria-label="Sales figures">
+        <article class="kpi">
+          <span class="kpi-label">Revenue today</span>
+          <strong class="kpi-value" id="kpiToday">--</strong>
+          <span class="kpi-foot" id="kpiTodayInvoices">-- invoices</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Revenue this month</span>
+          <strong class="kpi-value" id="kpiMonth">--</strong>
+          <span class="kpi-foot" id="kpiMonthInvoices">-- invoices</span>
+        </article>
+        <article class="kpi warn">
+          <span class="kpi-label">Outstanding</span>
+          <strong class="kpi-value" id="kpiOutstanding">--</strong>
+          <span class="kpi-foot" id="kpiOutstandingInvoices">-- unpaid invoices</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Average invoice</span>
+          <strong class="kpi-value" id="kpiAverage">--</strong>
+          <span class="kpi-foot">this month</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Top product</span>
+          <strong class="kpi-value small-value" id="kpiTopProduct">--</strong>
+          <span class="kpi-foot" id="kpiTopProductMeta">--</span>
+        </article>
+      </section>
+
+      <section class="panels">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Invoices</h2>
+              <p class="muted small" id="invoiceCount">--</p>
+            </div>
+            <div class="controls">
+              <input
+                id="invoiceSearch"
+                type="search"
+                placeholder="Invoice no. or customer"
+                autocomplete="off"
+                aria-label="Search invoices"
+              />
+              <select id="statusFilter" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="ISSUED">Issued</option>
+                <option value="PARTIALLY_PAID">Partially paid</option>
+                <option value="PAID">Paid</option>
+                <option value="OVERDUE">Overdue</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+              <button class="btn ghost" id="newCustomerBtn" type="button">+ Customer</button>
+              <button class="btn primary" id="newInvoiceBtn" type="button">+ Invoice</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="products">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th class="num">Total</th>
+                  <th class="num col-avg">Paid</th>
+                  <th class="num">Balance</th>
+                  <th>Status</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesBody">
+                <tr><td colspan="8" class="empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Outstanding</h2>
+              <span class="pill" id="outstandingTotal">--</span>
+            </div>
+            <ul class="low-list" id="outstandingList">
+              <li class="empty">Nothing unpaid.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Top products</h2>
+              <span class="muted small">this month</span>
+            </div>
+            <ul class="bars" id="topProductsList">
+              <li class="empty">No sales yet.</li>
+            </ul>
+          </div>
+        </aside>
+      </section>
+
+      <section class="panels">
+        <div class="panel">
+          <div class="panel-head compact">
+            <h2>Daily sales</h2>
+            <span class="muted small" id="dailyRange">last 30 days</span>
+          </div>
+          <ul class="bars" id="dailyList">
+            <li class="empty">No daily data.</li>
+          </ul>
+        </div>
+
+        <div class="side">
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Monthly sales</h2>
+            </div>
+            <ul class="bars" id="monthlyList">
+              <li class="empty">No monthly data.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head compact">
+              <h2>Customers</h2>
+              <span class="pill" id="customerCount">0</span>
+            </div>
+            <ul class="low-list" id="customersList">
+              <li class="empty">No customers yet.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- New invoice -->
+    <dialog id="invoiceFormDialog" class="wide-dialog">
+      <form id="invoiceForm">
+        <div class="dialog-head">
+          <div>
+            <h2>New invoice</h2>
+            <p class="muted small">Stock is issued and costed at weighted average when you create it.</p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Customer</span>
+            <select id="invCustomer" required></select>
+          </label>
+          <div class="form-grid two">
+            <label class="field">
+              <span>Issue date</span>
+              <input id="invDate" type="date" required />
+            </label>
+            <label class="field">
+              <span>Due date</span>
+              <input id="invDue" type="date" />
+            </label>
+          </div>
+        </div>
+
+        <div class="table-wrap lines-wrap">
+          <table class="products lines-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="num">Qty</th>
+                <th class="num">Price</th>
+                <th class="num">Disc %</th>
+                <th class="num">Tax %</th>
+                <th class="num">Line total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="lineItems"></tbody>
+          </table>
+        </div>
+
+        <div class="lines-actions">
+          <button type="button" class="btn ghost" id="addLineBtn">+ Add line</button>
+          <span class="muted small">Available stock is shown next to each product.</span>
+        </div>
+
+        <div class="totals" id="invoiceTotals"></div>
+
+        <label class="field">
+          <span>Notes</span>
+          <input id="invNotes" type="text" maxlength="500" placeholder="Optional" />
+        </label>
+
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn primary" type="submit">Create invoice</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Invoice detail -->
+    <dialog id="invoiceDialog" class="wide-dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="detailNumber">Invoice</h2>
+          <p class="muted small" id="detailCustomer">--</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+      </div>
+
+      <div class="history-summary" id="detailSummary"></div>
+
+      <div class="table-wrap history-wrap">
+        <table class="products">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="num">Qty</th>
+              <th class="num">Price</th>
+              <th class="num">Disc</th>
+              <th class="num">Tax</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="detailItems"></tbody>
+        </table>
+      </div>
+
+      <div class="detail-footer">
+        <div>
+          <div class="totals" id="detailTotals"></div>
+          <div class="payments-block">
+            <h3>Payments</h3>
+            <ul class="payment-list" id="paymentList"></ul>
+            <form id="paymentForm" class="payment-form">
+              <input id="payAmount" type="number" min="0.01" step="any" placeholder="Amount" required />
+              <select id="payMethod">
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="BANK_TRANSFER">Bank transfer</option>
+                <option value="MOBILE_MONEY">Mobile money</option>
+                <option value="CHEQUE">Cheque</option>
+                <option value="OTHER">Other</option>
+              </select>
+              <input id="payReference" type="text" maxlength="80" placeholder="Reference" />
+              <button class="btn primary" type="submit" id="paySubmit">Record payment</button>
+            </form>
+          </div>
+        </div>
+        <div class="detail-side">
+          <button class="btn ghost danger" id="cancelInvoiceBtn" type="button">Cancel invoice</button>
+          <p class="muted small">Cancelling returns the goods to stock. It is only allowed before any payment is recorded.</p>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- New customer -->
+    <dialog id="customerDialog">
+      <form id="customerForm">
+        <div class="dialog-head">
+          <div>
+            <h2>New customer</h2>
+            <p class="muted small">Only the name is required.</p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="Close">x</button>
+        </div>
+
+        <label class="field">
+          <span>Name</span>
+          <input id="custName" type="text" maxlength="120" required placeholder="Green Grocer" />
+        </label>
+        <div class="form-grid two">
+          <label class="field">
+            <span>Email</span>
+            <input id="custEmail" type="email" maxlength="120" placeholder="orders@example.com" />
+          </label>
+          <label class="field">
+            <span>Phone</span>
+            <input id="custPhone" type="text" maxlength="30" placeholder="+1-555-0100" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Address</span>
+          <input id="custAddress" type="text" maxlength="255" placeholder="Optional" />
+        </label>
+
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn primary" type="submit">Create customer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="/sales.js" defer></script>
+  </body>
+</html>

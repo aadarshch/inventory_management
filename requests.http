@@ -1,0 +1,144 @@
+##########################################################################
+# REST Client file - click "Send Request" above any request.
+# Requires the "REST Client" extension (humao.rest-client).
+# Start the server first:  npm start
+#
+# This assumes you ran:  npm run seed
+# -> categories 1-3, suppliers 1-3, products 1-6
+##########################################################################
+
+@base = http://localhost:3000/api
+@productId = 1
+
+### Health check
+GET {{base}}/health
+
+### Dashboard summary
+GET {{base}}/reports/summary
+
+### All products
+GET {{base}}/products
+
+### Low stock products
+GET {{base}}/reports/low-stock
+
+### Inventory valuation (weighted average)
+GET {{base}}/reports/valuation
+
+### Categories (with product counts)
+GET {{base}}/categories
+
+### Suppliers (with product counts)
+GET {{base}}/suppliers
+
+### Single product
+GET {{base}}/products/{{productId}}
+
+##########################################################################
+# Create master data
+##########################################################################
+
+### Create a category  (run once - a second run returns 409)
+POST {{base}}/categories
+Content-Type: application/json
+
+{
+  "name": "Test Category",
+  "description": "Created from VS Code"
+}
+
+### Create a supplier  (run once - a second run returns 409)
+POST {{base}}/suppliers
+Content-Type: application/json
+
+{
+  "name": "Test Supplier",
+  "contactName": "Sam Lee",
+  "email": "sam@testsupplier.example",
+  "phone": "+1-555-0199"
+}
+
+### Create a product (id 1 = Beverages, 1 = Acme Distributors after seeding)
+POST {{base}}/products
+Content-Type: application/json
+
+{
+  "sku": "TST-001",
+  "name": "Test Product",
+  "categoryId": 1,
+  "supplierId": 1,
+  "unit": "pcs",
+  "reorderLevel": 10
+}
+
+##########################################################################
+# Stock movements
+##########################################################################
+
+### Stock IN: 25 units at 2.50 each
+POST {{base}}/stock/in
+Content-Type: application/json
+
+{
+  "productId": 7,
+  "quantity": 25,
+  "unitCost": 2.5,
+  "reference": "PO-TEST-1",
+  "note": "First receipt"
+}
+
+### Stock IN again at a different price -> weighted average moves
+POST {{base}}/stock/in
+Content-Type: application/json
+
+{
+  "productId": 7,
+  "quantity": 15,
+  "unitCost": 3.5,
+  "reference": "PO-TEST-2"
+}
+
+### Stock OUT: 10 units (costed at the weighted average)
+POST {{base}}/stock/out
+Content-Type: application/json
+
+{
+  "productId": 7,
+  "quantity": 10,
+  "reference": "SO-TEST-1"
+}
+
+### Stock OUT: 9999 units -> EXPECT 409 CONFLICT (negative stock blocked)
+POST {{base}}/stock/out
+Content-Type: application/json
+
+{
+  "productId": 7,
+  "quantity": 9999,
+  "reference": "SO-TEST-BAD"
+}
+
+### Stock OUT: negative quantity -> EXPECT 422 VALIDATION_ERROR
+POST {{base}}/stock/out
+Content-Type: application/json
+
+{
+  "productId": 7,
+  "quantity": -5
+}
+
+##########################################################################
+# History and reports
+##########################################################################
+
+### Product-wise movement history with running balance
+GET {{base}}/products/7/movements
+
+### Movement history filtered to stock-outs only
+GET {{base}}/products/7/movements?type=OUT
+
+### Search products
+GET {{base}}/products?search=cola
+
+### Filter by category
+GET {{base}}/products?categoryId=1

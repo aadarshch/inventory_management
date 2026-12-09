@@ -1,0 +1,22 @@
+{
+  "name": "inventory-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Inventory management backend: categories, suppliers, products, stock ledger, negative-stock prevention, low-stock alerts and weighted-average valuation.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "zod": "^4.0.0"
+  }
+}
